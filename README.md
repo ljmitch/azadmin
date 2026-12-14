@@ -93,15 +93,24 @@ Full build, scan and release process: [docs/BUILD.md](docs/BUILD.md).
 ## Security and updates
 
 The [18 November profile review](docs/BUILD.md#validated-profile-candidates-18-november-2026)
-passed runtime smoke checks but found release-blocking upstream dependencies
-and bundled secret samples. Those findings block publication.
+passed runtime smoke checks but found upstream dependency findings and bundled
+secret samples. The scan gate has since split (see
+[scar 25](docs/TROUBLESHOOTING.md#25-the-blocking-gate-stopped-every-weekly-publish-for-a-month)):
+publication blocks on HIGH/CRITICAL findings in the OS package layer, image
+secret findings and end-of-life OS results. Findings inside vendor language
+ecosystems warn with full evidence retained - those tools already float to
+their latest vendor channels, so they clear on vendor releases, not rebuilds.
+The one secret exception is the expired 2020 test-tenant JWT sample in the
+Az.Attestation help file, excluded by path and rule and counted in the
+retained summary.
 
 Betterleaks scans Git history for secrets before the build. Trivy scans the
 checkout and built images, and produces a vulnerability report and SBOM per
 profile. Each profile has separate build, smoke test and image scan steps.
 PR and validation runs report image findings as warnings. Source secret
 findings, failed smoke tests and scanner errors fail validation. Publication
-requires all profiles to clear the strict image policy.
+requires all profiles to pass smoke tests and clear the blocking OS, secret
+and EOL policy.
 
 Tools intentionally float at **build time** through package feeds and upstream
 releases. CI refreshes them by default. This does not update a running container
@@ -127,5 +136,14 @@ Graph leaves remain one coordinated Gallery install.
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Recorded failures and their fixes |
 | [.github/workflows/build-push.yml](.github/workflows/build-push.yml) | Trusted build, verification, scanning and publication |
 | [.github/workflows/validate-pr.yml](.github/workflows/validate-pr.yml) | Unprivileged PR image checks |
-| [AGENTS.md](AGENTS.md) | Repository contributor instructions |
+| [AGENTS.md](AGENTS.md) | Repository rules for any coding tool |
+| [CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md), [.cursorrules](.cursorrules), [.github/copilot-instructions.md](.github/copilot-instructions.md) | Pointer files - they only say "read AGENTS.md" and hold no rules |
 | [Makefile](Makefile) | Optional GNU make shortcuts around Podman |
+
+## Working with coding tools
+
+The rules live in [AGENTS.md](AGENTS.md) only; the pointer files above just
+point at it, so every tool reads the same brief. Start a fresh session per
+task, and expect each task to end with a short Changed / Tested /
+Couldn't test / Need from me report. The human docs stay here and in
+[docs/](docs/BUILD.md) - the brief links to them instead of restating them.

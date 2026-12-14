@@ -87,7 +87,7 @@ The wrapper currently supports the v1 CLI and stops if GitHub's latest release
 moves to a new major. Upgrade the wrapper after checking that major's CLI and
 report format. See the [Betterleaks releases](https://github.com/betterleaks/betterleaks/releases).
 
-Findings and scanner errors block the build. CI keeps a count, release tag and
+Betterleaks findings and scanner errors block the build. CI keeps a count, release tag and
 archive hash. It disables live credential validation and scans with built-in
 rules while ignoring repository-supplied allow comments and ignore files.
 Trivy also scans the current checkout for secrets before building.
@@ -252,6 +252,13 @@ the updated verifier without network access or credential mounts. The native
 exit-code regression checks and all 21 scan-policy fixtures passed. A temporary
 .NET 10 console project also restored, built and ran offline in the SDK profile.
 This is local candidate evidence, not a claim about a published GHCR image.
+
+**Superseded 2026-12-14:** the secret provenance question below is closed
+(the samples are the expired 2020 Az.Attestation test-tenant JWT, excluded by
+path and rule) and the gate has split - OS findings block publication, vendor
+language findings warn (see
+[scar 25](TROUBLESHOOTING.md#25-the-blocking-gate-stopped-every-weekly-publish-for-a-month)).
+The figures that follow are the November snapshot.
 
 | Profile | Unpacked bytes | Approximate GB | HIGH | CRITICAL | Secret findings |
 |---|---:|---:|---:|---:|---:|

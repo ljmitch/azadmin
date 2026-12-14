@@ -317,6 +317,10 @@ The scan policy is recorded in `scripts/scan-image.sh`. A failed gate leaves
 the existing released image untouched; it does not automatically grant a waiver
 or replace the running toolbox. Rebuild and rescan after an upstream fix.
 
+Superseded in part 2026-12-14 by scar 25: the gate now splits - vendor
+language findings warn, publication blocks on OS/secret/EOL only, and the JWT
+provenance question above is closed there.
+
 ## 23. A clean source scan failed report validation
 
 The first hosted scan stopped before building: Trivy 0.76.2's `fs` subcommand
@@ -334,8 +338,9 @@ The PR workflow originally combined the smoke test and image policy into one
 step for each profile. Current vendor packages triggered findings, which made
 the combined check fail even when the runtime checks passed. CI now reports
 builds, smoke tests and scans separately. Validation runs show image findings
-as warnings with full reports. Publication still requires a clean result from
-the blocking policy. A broken scanner or invalid report fails either workflow.
+as warnings with full reports. Publication then required a clean result from
+the blocking policy (split on 2026-12-14 - see scar 25). A broken scanner or
+invalid report fails either workflow.
 
 ## 25. The blocking gate stopped every weekly publish for a month
 

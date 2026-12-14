@@ -8,14 +8,6 @@ on:
       - config/powershell/**
       - .dockerignore
       - .github/**
-  push:
-    branches-ignore: [main]
-    paths:
-      - Dockerfile
-      - scripts/**
-      - config/powershell/**
-      - .dockerignore
-      - .github/**
   workflow_dispatch:
     inputs:
       cache_bust:

@@ -91,6 +91,10 @@ image_case() {
     secret-array) jq '.Results=[]' "$fixture/base-secret.json" > "$fixture/secret.json" ;;
     secret-match)
       jq '.Results=[{Class:"secret",Secrets:[{RuleID:"fixture-rule",Severity:"LOW",Match:"AZADMIN_TEST_MATCH_PRIVATE"}]}]' "$fixture/base-secret.json" > "$fixture/secret.json" ;;
+    secret-sample)
+      jq '.Results=[{Target:"usr/local/share/powershell/Modules/Az.Attestation/9.9.9/Microsoft.Azure.PowerShell.Cmdlets.Attestation.dll-Help.xml",Class:"secret",Secrets:[{RuleID:"jwt-token",Severity:"HIGH",Match:"AZADMIN_TEST_MATCH_PRIVATE"}]}]' "$fixture/base-secret.json" > "$fixture/secret.json" ;;
+    vendor-high)
+      jq '.Results += [{Target:"opt/vendor/tool",Class:"lang-pkgs",Type:"gobinary",Packages:[{Name:"tool",Version:"1"}],Vulnerabilities:[{VulnerabilityID:"fixture-vendor-high",Severity:"HIGH",FixedVersion:"2"}]}]' "$fixture/base-vulnerability.json" > "$fixture/vulnerability.json" ;;
     eol) jq '.Metadata.OS.EOSL=true' "$fixture/base-vulnerability.json" > "$fixture/vulnerability.json" ;;
     no-inventory) jq '.Results=[]' "$fixture/base-vulnerability.json" > "$fixture/vulnerability.json" ;;
     wrong-image) jq '.Metadata.ImageID="sha256:wrong"' "$fixture/base-vulnerability.json" > "$fixture/vulnerability.json" ;;
@@ -103,7 +107,7 @@ image_case() {
     actual=0
   else actual=$?
   fi
-  if [[ "$expected" == pass || "$expected" == warning ]]; then
+  if [[ "$expected" == pass || "$expected" == warning || "$expected" == vendor-warning ]]; then
     [[ "$actual" == 0 ]] || { printf 'FAIL: %s should pass (exit %s)\n' "$scenario" "$actual"; cat "$log"; exit 1; }
     jq -e 'has("components") and .bomFormat=="CycloneDX"' "$report_dir/sbom.cdx.json" > /dev/null
   else
@@ -114,10 +118,17 @@ image_case() {
   fi
   if [[ "$scenario" == high-unfixed || "$scenario" == critical ]]; then
     jq -e '.blocking_vulnerabilities==1' "$report_dir/scan-summary.json" > /dev/null
+  elif [[ "$scenario" == vendor-high ]]; then
+    jq -e '.blocking_vulnerabilities==0 and .vendor_vulnerabilities==1' "$report_dir/scan-summary.json" > /dev/null
+  elif [[ "$scenario" == secret-sample ]]; then
+    jq -e '.findings==0 and .excluded_documented_samples==1' "$report_dir/secrets-summary.json" > /dev/null
   elif [[ "$scenario" == secret-match ]]; then
     jq -e '.findings==1 and .rules[0].rule=="fixture-rule"' "$report_dir/secrets-summary.json" > /dev/null
   fi
-  if [[ "$expected" == warning ]]; then
+  if [[ "$expected" == vendor-warning ]]; then
+    jq -e '.policy == "block" and .policy_result == "warning"' "$report_dir/scan-summary.json" > /dev/null
+    grep -q '^::warning title=Image findings' "$log"
+  elif [[ "$expected" == warning ]]; then
     jq -e '.policy == "warn" and .policy_result == "warning"' "$report_dir/scan-summary.json" > /dev/null
     grep -q '^::warning title=Image findings' "$log"
   elif grep -q '^::warning title=Image findings' "$log"; then
@@ -132,7 +143,11 @@ for scenario in clean secret-array medium; do image_case "$scenario" pass; done
 for scenario in high-unfixed critical secret-match eol no-inventory wrong-image wrong-os invalid-json wrong-schema invalid-secret invalid-sbom vuln-error secret-error convert-error; do
   image_case "$scenario" fail
 done
+image_case vendor-high vendor-warning
+image_case secret-sample pass
 image_case clean pass warn
+image_case secret-sample pass warn
+image_case vendor-high warning warn
 for scenario in high-unfixed critical secret-match eol; do image_case "$scenario" warning warn; done
 for scenario in wrong-image invalid-json invalid-secret invalid-sbom vuln-error secret-error convert-error; do
   image_case "$scenario" fail warn

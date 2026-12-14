@@ -85,6 +85,8 @@ runs:
         provenance: false
         tags: admin-toolbox:core
         labels: org.opencontainers.image.revision=${{ github.sha }}
+        secrets: |
+          github_token=${{ github.token }}
         build-args: |
           BASE_IMAGE=${{ inputs.base-image }}
           DOTNET_SDK_IMAGE=${{ inputs.dotnet-sdk-image }}
@@ -120,6 +122,8 @@ runs:
         provenance: false
         tags: admin-toolbox:dotnet
         labels: org.opencontainers.image.revision=${{ github.sha }}
+        secrets: |
+          github_token=${{ github.token }}
         build-args: |
           BASE_IMAGE=${{ inputs.base-image }}
           DOTNET_SDK_IMAGE=${{ inputs.dotnet-sdk-image }}
@@ -155,6 +159,8 @@ runs:
         provenance: false
         tags: admin-toolbox:functions
         labels: org.opencontainers.image.revision=${{ github.sha }}
+        secrets: |
+          github_token=${{ github.token }}
         build-args: |
           BASE_IMAGE=${{ inputs.base-image }}
           DOTNET_SDK_IMAGE=${{ inputs.dotnet-sdk-image }}

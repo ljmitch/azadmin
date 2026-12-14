@@ -121,10 +121,18 @@ RUN if [ "$BICEP_VERSION" = latest ]; then az bicep install; \
     else az bicep install --version "$BICEP_VERSION"; fi
 
 # ---- yq (floats to latest via GitHub API; pin with --build-arg) --------------
+# The optional github_token build secret authenticates the latest lookups below
+# (same pattern in the tflint and helm stages): unauthenticated api.github.com
+# calls share a per-IP rate limit on hosted runners and intermittently 403.
+# Local builds without the secret fall back to unauthenticated.
 ARG YQ_VERSION=latest
-RUN set -eux; \
+RUN --mount=type=secret,id=github_token,required=false set -eux; \
+    token=""; \
+    if [ -f /run/secrets/github_token ]; then token="$(cat /run/secrets/github_token)"; fi; \
     if [ "${YQ_VERSION}" = "latest" ]; then \
-      RESOLVED=$(curl -fsSL https://api.github.com/repos/mikefarah/yq/releases/latest | jq -er '.tag_name | select(startswith("v"))'); \
+      set -- -fsSL; \
+      if [ -n "$token" ]; then set -- "$@" -H "Authorization: Bearer $token"; fi; \
+      RESOLVED=$(curl "$@" https://api.github.com/repos/mikefarah/yq/releases/latest | jq -er '.tag_name | select(startswith("v"))'); \
     else \
       RESOLVED="${YQ_VERSION}"; \
     fi; \
@@ -148,9 +156,13 @@ RUN wget -O- https://apt.releases.hashicorp.com/gpg | gpg --dearmor \
  && rm -rf /var/lib/apt/lists/*
 
 ARG TFLINT_VERSION=latest
-RUN cd /tmp \
+RUN --mount=type=secret,id=github_token,required=false cd /tmp \
+ && token="" \
+ && { if [ -f /run/secrets/github_token ]; then token="$(cat /run/secrets/github_token)"; fi; } \
+ && set -- -fsSL \
+ && { if [ -n "$token" ]; then set -- "$@" -H "Authorization: Bearer $token"; fi; } \
  && TFLINT_RELEASE="$TFLINT_VERSION" \
- && { [ "$TFLINT_RELEASE" != latest ] || TFLINT_RELEASE=$(curl -fsSL https://api.github.com/repos/terraform-linters/tflint/releases/latest | jq -er '.tag_name | select(startswith("v"))'); } \
+ && { [ "$TFLINT_RELEASE" != latest ] || TFLINT_RELEASE=$(curl "$@" https://api.github.com/repos/terraform-linters/tflint/releases/latest | jq -er '.tag_name | select(startswith("v"))'); } \
  && curl -fsSLO "https://github.com/terraform-linters/tflint/releases/download/${TFLINT_RELEASE}/tflint_linux_amd64.zip" \
  && curl -fsSLO "https://github.com/terraform-linters/tflint/releases/download/${TFLINT_RELEASE}/checksums.txt" \
  && grep -E '^[[:xdigit:]]{64} [ *]tflint_linux_amd64.zip$' checksums.txt > tflint-checksum.txt \
@@ -174,9 +186,13 @@ RUN az aks install-cli --client-version "$KUBECTL_VERSION" --kubelogin-version "
 
 # ---- Helm (floats to latest via GitHub API; pin with --build-arg) --------------
 ARG HELM_VERSION=latest
-RUN set -eux; \
+RUN --mount=type=secret,id=github_token,required=false set -eux; \
+    token=""; \
+    if [ -f /run/secrets/github_token ]; then token="$(cat /run/secrets/github_token)"; fi; \
     if [ "${HELM_VERSION}" = "latest" ]; then \
-      RESOLVED=$(curl -fsSL https://api.github.com/repos/helm/helm/releases/latest | jq -er '.tag_name | select(startswith("v"))'); \
+      set -- -fsSL; \
+      if [ -n "$token" ]; then set -- "$@" -H "Authorization: Bearer $token"; fi; \
+      RESOLVED=$(curl "$@" https://api.github.com/repos/helm/helm/releases/latest | jq -er '.tag_name | select(startswith("v"))'); \
     else \
       RESOLVED="${HELM_VERSION}"; \
     fi; \

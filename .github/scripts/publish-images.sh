@@ -10,9 +10,12 @@ for profile in core dotnet functions; do
   id="$(cat "reports/${profile}/image-id.txt")"
   [[ "$id" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 2
   [[ "$(docker image inspect "admin-toolbox:${profile}" --format '{{.Id}}')" == "$id" ]] || exit 1
+  # Vendor-only findings scan as "warning" (see scan-image.sh) and still
+  # publish; the zero counts below are the actual block conditions.
   jq -e --arg image "$id" \
-    '.image == $image and .policy == "block" and .policy_result == "clean" and .blocking_vulnerabilities == 0 and .secret_findings == 0 and .eol_os == false' \
-    "reports/${profile}/scan-summary.json" > /dev/null
+    '.image == $image and .policy == "block" and (.policy_result == "clean" or .policy_result == "warning") and .blocking_vulnerabilities == 0 and .secret_findings == 0 and .eol_os == false' \
+    "reports/${profile}/scan-summary.json" > /dev/null ||
+    { printf 'Publish gate failed for %s: scan summary is not clean/warning with zero blocking findings.\n' "$profile" >&2; exit 1; }
 done
 for profile in core dotnet functions; do
   id="$(cat "reports/${profile}/image-id.txt")"

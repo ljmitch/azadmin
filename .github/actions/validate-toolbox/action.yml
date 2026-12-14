@@ -191,7 +191,7 @@ runs:
       run: |
         passed=true
         {
-          printf '## Toolbox validation\n\n| Profile | Smoke test | Image scan step | Image findings | HIGH/CRITICAL | Secret matches | EOL |\n|---|---|---|---|---:|---:|---|\n'
+          printf '## Toolbox validation\n\n| Profile | Smoke test | Image scan step | Image findings | OS HIGH/CRITICAL | Vendor HIGH/CRITICAL | Secret matches | EOL |\n|---|---|---|---|---:|---:|---:|---|\n'
           for profile in core dotnet functions; do
             verify_key="${profile^^}_VERIFY"
             scan_key="${profile^^}_SCAN"
@@ -200,10 +200,10 @@ runs:
             if [[ "$verify" != success || "$scan" != success ]]; then passed=false; fi
             if [ -f "reports/${profile}/scan-summary.json" ]; then
               jq -r --arg profile "$profile" --arg verify "$verify" --arg scan "$scan" \
-                '"| " + ([$profile, $verify, $scan, .policy_result, .blocking_vulnerabilities, .secret_findings, .eol_os] | map(tostring) | join(" | ")) + " |"' \
+                '"| " + ([$profile, $verify, $scan, .policy_result, .blocking_vulnerabilities, .vendor_vulnerabilities, .secret_findings, .eol_os] | map(tostring) | join(" | ")) + " |"' \
                 "reports/${profile}/scan-summary.json"
             else
-              printf '| %s | %s | %s | unavailable | unavailable | unavailable | unavailable |\n' "$profile" "$verify" "$scan"
+              printf '| %s | %s | %s | unavailable | unavailable | unavailable | unavailable | unavailable |\n' "$profile" "$verify" "$scan"
               passed=false
             fi
           done

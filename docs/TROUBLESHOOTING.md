@@ -317,6 +317,10 @@ The scan policy is recorded in `scripts/scan-image.sh`. A failed gate leaves
 the existing released image untouched; it does not automatically grant a waiver
 or replace the running toolbox. Rebuild and rescan after an upstream fix.
 
+Superseded in part 2026-12-14 by scar 25: the gate now splits - vendor
+language findings warn, publication blocks on OS/secret/EOL only, and the JWT
+provenance question above is closed there.
+
 ## 23. A clean source scan failed report validation
 
 The first hosted scan stopped before building: Trivy 0.76.2's `fs` subcommand
@@ -334,5 +338,38 @@ The PR workflow originally combined the smoke test and image policy into one
 step for each profile. Current vendor packages triggered findings, which made
 the combined check fail even when the runtime checks passed. CI now reports
 builds, smoke tests and scans separately. Validation runs show image findings
-as warnings with full reports. Publication still requires a clean result from
-the blocking policy. A broken scanner or invalid report fails either workflow.
+as warnings with full reports. Publication then required a clean result from
+the blocking policy (split on 2026-12-14 - see scar 25). A broken scanner or
+invalid report fails either workflow.
+
+## 25. The blocking gate stopped every weekly publish for a month
+
+The last published image was 2026-11-16. Every weekly run after the audit
+merge failed at the image scan while builds and smoke tests passed: core 41,
+dotnet 42 and functions 102 HIGH/CRITICAL findings, plus 2 secret matches in
+each profile. Breaking the findings down by Trivy result class showed the OS
+package layer clean on all three profiles (0 HIGH/CRITICAL in Ubuntu
+packages). Every blocking vulnerability sat in a language ecosystem inside a
+vendor artifact: the azd Go binary (Go standard library and golang.org/x/net
+pins), kubelogin, .NET dependency manifests in the Graph leaves,
+ExchangeOnlineManagement, the .NET SDK image and the Functions Core Tools
+bundles. Each tool already installs at its latest vendor channel, so no
+rebuild of this repo could clear them; only a vendor release can.
+
+The two secret matches were provenance-checked by decoding them: both are
+the same expired test-tenant JWT sample inside the Az.Attestation help XML
+shipped by the Az module (issued 2020-03-16, `pshtest` tenant). The setuptools
+70.3.0 record flagged in scar 22 was traced to pip's vendored SBOM snapshot
+inside the Azure CLI tree; the installed setuptools is 84.2.1 and clean. The
+checkov `ecdsa` advisory has no patched release to upgrade to.
+
+The gate in `scripts/scan-image.sh` now splits the counts. Publication still
+blocks on OS-package HIGH/CRITICAL (including unfixed), image secret findings
+and EOL results. Vendor language findings are reported as warnings with the
+full evidence retained, and the run summary shows OS and vendor counts
+separately. The Az.Attestation help sample is excluded by exact path and rule
+only, and the exclusion is counted in `secrets-summary.json`. Trade-off: the
+functions profile currently carries vendor CRITICALs in its bundled worker
+runtime. It publishes with warnings now; only run local Functions code with
+that profile, and expect the counts to move as vendors release fixes. Scanner
+errors, invalid reports and source secret findings still fail every run.

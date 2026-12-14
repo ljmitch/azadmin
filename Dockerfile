@@ -163,6 +163,7 @@ ARG CHECKOV_VERSION=latest
 RUN package=checkov \
  && { [ "$CHECKOV_VERSION" = latest ] || package="checkov==$CHECKOV_VERSION"; } \
  && python3 -m venv /opt/checkov \
+ && /opt/checkov/bin/python -m pip install --no-cache-dir -U pip \
  && /opt/checkov/bin/python -m pip install --no-cache-dir "$package" \
  && ln -s /opt/checkov/bin/checkov /usr/local/bin/checkov
 

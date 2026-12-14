@@ -103,8 +103,16 @@ scan outcomes alongside the findings.
 
 - PRs, branch pushes and validation-only runs warn on image findings and
   still upload the full evidence, including unfixed vulnerabilities.
-- GHCR publication blocks on HIGH/CRITICAL findings (including unfixed ones),
-  image secret findings and end-of-life OS results in any profile.
+- GHCR publication blocks on HIGH/CRITICAL findings in the OS package layer
+  (including unfixed ones), image secret findings and end-of-life OS results
+  in any profile. HIGH/CRITICAL findings reported against language ecosystems
+  inside vendor binaries and dependency manifests are warnings with the full
+  evidence retained: the tools already install at their latest vendor
+  channels, so those findings clear when the vendor ships a fix, not when
+  this image rebuilds. The review summary shows OS and vendor counts
+  separately. One documented secret exception: the expired 2020 test-tenant
+  JWT sample in the bundled Az.Attestation help file, excluded by path and
+  rule in `scripts/scan-image.sh` and counted in the retained summary.
 - Build failures, failed smoke tests, source secret findings, scanner errors
   and invalid scan reports fail CI in both modes.
 

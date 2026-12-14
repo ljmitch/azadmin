@@ -85,9 +85,15 @@ podman run --rm -v ${PWD}:/work -w /work admin-toolbox:latest pwsh -NoProfile -F
 CI uses Docker Buildx on GitHub-hosted `ubuntu-latest` and must pass
 verification, Betterleaks Git history scanning, and Trivy source and image
 scans before pushing to GHCR.
-Keep HIGH/CRITICAL findings (including unfixed ones), image secret findings
-and EOL results blocking for publication. Validation-only runs report image
-findings as warnings. Scanner errors and source secret findings are failures.
+Keep OS-package HIGH/CRITICAL findings (including unfixed ones), image secret
+findings and EOL results blocking for publication. HIGH/CRITICAL findings in
+vendor language ecosystems (Go binaries, .NET deps manifests, bundled Python
+trees) warn with full retained evidence - they cannot be fixed by rebuilding
+this image, as the tools already float to their latest vendor channels.
+Validation-only runs report image findings as warnings. Scanner errors and
+source secret findings are failures. The one documented secret exception is
+the expired 2020 test-tenant JWT sample in Az.Attestation help XML; see
+`scripts/scan-image.sh`.
 Do not upload raw secret matches or image-config environment/history values.
 Do not add a `pull_request` push-to-GHCR
 job. Local workflow stays Podman; see [docs/BUILD.md](docs/BUILD.md).

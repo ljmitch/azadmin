@@ -239,7 +239,7 @@ ENV TOOLBOX_PROFILE=dotnet \
     DOTNET_USE_POLLING_FILE_WATCHER=true
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      libicu74 libssl3t64 libstdc++6 libatomic1 tzdata \
+      libicu78 libssl3t64 libstdc++6 libatomic1 tzdata \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=dotnet-sdk /usr/share/dotnet /usr/share/dotnet
 RUN ln -s /usr/share/dotnet/dotnet /usr/local/bin/dotnet

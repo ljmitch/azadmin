@@ -11,8 +11,8 @@
 #   - Refresh floating layers deliberately with --build-arg BUILD_DATE=<ts>.
 # ---------------------------------------------------------------------------
 
-ARG BASE_IMAGE=ubuntu:24.04
-ARG DOTNET_SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0-noble
+ARG BASE_IMAGE=ubuntu:26.04
+ARG DOTNET_SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0-resolute
 ARG TOOLBOX_PROFILE=core
 
 FROM ${BASE_IMAGE} AS core
@@ -36,11 +36,11 @@ RUN test "$(dpkg --print-architecture)" = amd64 \
  || { printf 'This toolbox currently supports linux/amd64 only.\n' >&2; exit 1; }
 
 # ---- Base packages ---------------------------------------------------------
-# apt-get install does not upgrade packages already in ubuntu:24.04 (libc6,
+# apt-get install does not upgrade packages already in ubuntu:26.04 (libc6,
 # base-files, ...). upgrade first so a cache-bust / --no-cache build takes
-# noble-updates + noble-security. --force-confold keeps existing conffiles.
+# resolute-updates + resolute-security. --force-confold keeps existing conffiles.
 # dnsutils/iputils/netcat: network debugging is a core workload.
-# Network extras: extra noble-archive CLIs after the core set. No extra feeds.
+# Network extras: extra resolute-archive CLIs after the core set. No extra feeds.
 # build-essential stays out; managed .NET builds do not need a native compiler.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
@@ -59,8 +59,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # ---- PostgreSQL client via PGDG (latest stable, not Ubuntu's aged copy) -----
-# Ubuntu noble ships postgresql-client-16; PGDG bootstrap script gives 18 and
-# auto-tracks. Uses PGDG's official apt.postgresql.org.sh bootstrap.
+# Ubuntu's own client lags; PGDG bootstrap script gives the current client
+# (19 on resolute) and auto-tracks. Uses PGDG's official bootstrap script.
 # postgresql-common creates a server snakeoil key; client tooling must not ship it.
 RUN apt-get update && apt-get install -y --no-install-recommends postgresql-common \
  && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
@@ -82,7 +82,7 @@ RUN . /etc/os-release \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$package" \
  && rm -rf /var/lib/apt/lists/*
 
-# ---- Azure CLI - separate Microsoft feed (docs-confirmed on noble) -----------
+# ---- Azure CLI - separate Microsoft feed (docs-confirmed, resolute-proven) ---
 # Ref: https://learn.microsoft.com/en-us/cli/azure/install-azure-cli-linux
 ARG AZURE_CLI_VERSION=latest
 RUN mkdir -p /etc/apt/keyrings \

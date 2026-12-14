@@ -56,9 +56,13 @@ So: 26.04 isn't confirmed-broken, it's confirmed-*unknown*, and this scar is
 evidence you should distrust "works today" conclusions drawn from a build that
 never reached the pwsh layer.
 
-**Current policy:** base stays `ubuntu:24.04` (noble) where PMC noble feedback
-is well-understood. Re-check the 26.04 feed monthly; flip to resolute when two
-consecutive clean builds prove it carries `powershell`.
+**Flipped 2026-12-14:** PMC resolute carries `powershell` (7.7.1). Run 33 the
+same day was core-clean on `ubuntu:26.04`; run 34 was the first full
+triple-profile clean build and publish. Base is `ubuntu:26.04` (resolute) from
+here on - still distrust any single green layer as proof for the next codename.
+Paired rule: the dotnet stage's ICU soname follows the base codename
+(`libicu74` on noble, `libicu78` on resolute); a mismatch fails at apt time,
+not at runtime.
 
 **Fix if you hit it again:** universal `.deb` fallback in BUILD.md; keep
 azure-cli block intact.
@@ -161,17 +165,18 @@ eyeball the first ~30 lines out loud before walking away.
 
 ## 11. Ubuntu's `postgresql-client` is old
 
-**Symptom** - `psql --version` reports something like 16.x on noble even
-though you swear you installed the latest.
+**Symptom** - `psql --version` reports an older major (16.x on noble when
+this was written) even though you swear you installed the latest.
 
-**Cause** - Ubuntu's own archive for noble ships pg client 16.x. Azure
-Database for PostgreSQL targets commonly ship 17 new-major at time of
-writing, and the pg client back-compat only goes so far forwards.
+**Cause** - Ubuntu's own archive ships an older pg client than PGDG. Azure
+Database for PostgreSQL targets commonly ship a newer major, and the pg
+client back-compat only goes so far forwards.
 
 **Fix in toolbox** - bootstrap the PGDG apt feed via
 `/usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y` first
 (installs `postgresql-common` ahead), then `apt-get install postgresql-client`
-from the added repo pulls current upstream (18.x at time of writing).
+from the added repo pulls current upstream (19.x on resolute at time of
+writing).
 
 ## 12. pip-as-root warning in the earlier system-wide installation
 
@@ -266,12 +271,12 @@ pull cannot tag as success. Do not put `#` comments inside a backslash-continued
 **Symptom** - after `apt update`, three Ubuntu packages show as upgradable
 (`base-files`, `libc6`, `libc-bin`) even though the image just built.
 
-**Cause** - `FROM ubuntu:24.04` freezes those packages. `apt-get install` of
+**Cause** - `FROM ubuntu:26.04` freezes those packages. `apt-get install` of
 toolbox tools does not upgrade already-installed base packages. `apt update`
 in a running container only refreshes indexes; `--rm` throws the upgrade away.
 
 **Fix in toolbox** - the first apt `RUN` does `apt-get upgrade` after `update`.
-A `BUILD_DATE` or `--no-cache` rebuild takes current noble-security. Do not
+A `BUILD_DATE` or `--no-cache` rebuild takes current resolute-security. Do not
 `apt upgrade` as a day-to-day habit inside the container.
 
 ## 20. A version command existed, but verification still needed to fail

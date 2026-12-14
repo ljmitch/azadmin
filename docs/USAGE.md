@@ -156,7 +156,7 @@ podman volume ls
 podman volume inspect admin_graph_tokens
 
 # Peek INSIDE a volume without starting the toolbox:
-podman run --rm -v admin_graph_tokens:/c ubuntu:24.04 ls -la /c
+podman run --rm -v admin_graph_tokens:/c ubuntu:26.04 ls -la /c
 
 # If the optional Graph volumes were used, remove both intentionally.
 podman volume rm admin_graph_context admin_graph_tokens
@@ -341,7 +341,7 @@ resolver picked.
   at `--rm` exit. Write scripts/state to /work; let credentials path out
   via volumes only
 - You can peek into / watch any volume live with
-  `podman run --rm -v <name>:/v ubuntu:24.04 ls /v` - useful for seeing
+  `podman run --rm -v <name>:/v ubuntu:26.04 ls /v` - useful for seeing
   exactly what tokens a volume is holding
 - In stateless mode with Graph big-scope requests (`Sites.FullControl.All`),
   consent prompts appear at first connect per tenant - if your flow depends

@@ -8,7 +8,7 @@ This file is for coding agents. Human docs live in `README.md` and `docs/` - rea
 
 ## What this repo is
 
-A personal Azure / Microsoft 365 admin toolbox image (Ubuntu 24.04 noble, PowerShell 7, Azure CLI, Az + curated Microsoft.Graph leaves, IaC and Kubernetes CLIs) - a lab image, not a product. `TOOLBOX_PROFILE=core` is the default; `dotnet` and `functions` add the .NET SDK and Core Tools at build time. Keep verifier, profile helpers, inventory and CI gates aligned when changing layers. No tenant names, subscription IDs, ACR hostnames or other environment facts - examples stay generic (`<org>`, `<acr>`).
+A personal Azure / Microsoft 365 admin toolbox image (Ubuntu 26.04 resolute, PowerShell 7, Azure CLI, Az + curated Microsoft.Graph leaves, IaC and Kubernetes CLIs) - a lab image, not a product. `TOOLBOX_PROFILE=core` is the default; `dotnet` and `functions` add the .NET SDK and Core Tools at build time. Keep verifier, profile helpers, inventory and CI gates aligned when changing layers. No tenant names, subscription IDs, ACR hostnames or other environment facts - examples stay generic (`<org>`, `<acr>`).
 
 ## Folder map
 

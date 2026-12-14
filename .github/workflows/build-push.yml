@@ -69,8 +69,8 @@ jobs:
       - name: Build, verify and scan all profiles
         uses: ./.github/actions/validate-toolbox
         with:
-          base-image: ${{ vars.BASE_IMAGE || 'ubuntu:24.04' }}
-          dotnet-sdk-image: ${{ vars.DOTNET_SDK_IMAGE || 'mcr.microsoft.com/dotnet/sdk:10.0-noble' }}
+          base-image: ${{ vars.BASE_IMAGE || 'ubuntu:26.04' }}
+          dotnet-sdk-image: ${{ vars.DOTNET_SDK_IMAGE || 'mcr.microsoft.com/dotnet/sdk:10.0-resolute' }}
           build-date: ${{ steps.bust.outputs.build_date }}
           tool-versions: ${{ vars.TOOLBOX_TOOL_VERSIONS }}
           betterleaks-version: ${{ vars.BETTERLEAKS_VERSION || 'latest' }}

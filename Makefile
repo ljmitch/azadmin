@@ -2,8 +2,8 @@
 IMAGE ?= admin-toolbox
 PROFILE ?= core
 TAG ?= $(PROFILE)
-BASE_IMAGE ?= ubuntu:24.04
-DOTNET_SDK_IMAGE ?= mcr.microsoft.com/dotnet/sdk:10.0-noble
+BASE_IMAGE ?= ubuntu:26.04
+DOTNET_SDK_IMAGE ?= mcr.microsoft.com/dotnet/sdk:10.0-resolute
 DATED := $(shell date -u +%Y-%m-%d)
 BUILD_DATE := $(shell date -u +%Y%m%d%H%M%S)
 

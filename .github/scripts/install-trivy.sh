@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version=0.76.2
-checksum=bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+version=0.77.0
+checksum=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
 destination="${RUNNER_TEMP:?This installer runs on the Linux CI worker}/azadmin-trivy"
 mkdir -p "$destination"
 archive="$destination/trivy.tar.gz"

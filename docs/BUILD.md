@@ -189,24 +189,24 @@ on PRs, branch pushes, `main` pushes and scheduled runs. Manual runs can disable
 the tool refresh with `cache_bust: false`. Explicit version overrides still apply.
 
 Use build arguments when a project needs specific versions. For example,
-these arguments select versions available during the November review.
+these arguments select versions available at the December 2026 review.
 
 ```powershell
 podman build --pull=always --build-arg TOOLBOX_PROFILE=core `
-  --build-arg TF_VERSION=1.17.2-1 --build-arg KUBECTL_VERSION=v1.37.2 `
+  --build-arg TF_VERSION=1.17.3-1 --build-arg KUBECTL_VERSION=v1.37.4 `
   -t admin-toolbox:core-pinned .
 ```
 
 The equivalent Make shortcut is
-`make build-fresh TAG=core-pinned TF_VERSION=1.17.2-1 KUBECTL_VERSION=v1.37.2`.
+`make build-fresh TAG=core-pinned TF_VERSION=1.17.3-1 KUBECTL_VERSION=v1.37.4`.
 Omit an override or set it to `latest` to return to the current channel
 release. Unavailable exact releases fail the build. The smoke log records
 installed CLI and module versions. Rebuild and verify after a change.
 
 | Variable / argument | Default | Scope |
 |---|---|---|
-| `BASE_IMAGE` | `ubuntu:24.04` | Core base, inherited by all profiles |
-| `DOTNET_SDK_IMAGE` | `mcr.microsoft.com/dotnet/sdk:10.0-noble` | SDK source used only by dotnet/functions |
+| `BASE_IMAGE` | `ubuntu:26.04` | Core base, inherited by all profiles |
+| `DOTNET_SDK_IMAGE` | `mcr.microsoft.com/dotnet/sdk:10.0-resolute` | SDK source used only by dotnet/functions |
 | `TOOLBOX_PROFILE` | `core` | Local profile selector; CI validates the declared profile set |
 | `BUILD_DATE` | `unknown` | Deliberate installation-layer cache invalidation |
 
@@ -223,25 +223,25 @@ to see the versions it still carries.
 
 | Selector | Exact value example | Default channel |
 |---|---|---|
-| `PWSH_VERSION` | `7.7.0-1.deb` | Microsoft APT |
-| `AZURE_CLI_VERSION` | `2.93.0-1~noble` | Azure CLI APT |
-| `GH_VERSION` | `2.105.0` | GitHub CLI APT |
-| `TF_VERSION` | `1.17.2-1` | HashiCorp APT |
-| `FUNCTIONS_VERSION` | `4.16.1-1` | Microsoft APT v4 package, functions profile |
+| `PWSH_VERSION` | `7.7.1-1.deb` | Microsoft APT |
+| `AZURE_CLI_VERSION` | `2.94.1-1~resolute` | Azure CLI APT |
+| `GH_VERSION` | `2.107.0` | GitHub CLI APT |
+| `TF_VERSION` | `1.17.3-1` | HashiCorp APT |
+| `FUNCTIONS_VERSION` | `4.17.0-1` | Microsoft APT v4 package, functions profile |
 | `BICEP_VERSION` | `v0.49.2` | Azure CLI Bicep installer |
-| `KUBECTL_VERSION` | `v1.37.2` | AKS CLI installer, stable kubectl |
+| `KUBECTL_VERSION` | `v1.37.4` | AKS CLI installer, stable kubectl |
 | `KUBELOGIN_VERSION` | `v0.2.22` | AKS CLI installer |
-| `HELM_VERSION` | `v4.3.2` | Helm stable release |
-| `YQ_VERSION` | `v4.54.3` | yq stable release |
-| `TFLINT_VERSION` | `v0.63.1` | TFLint stable release |
-| `CHECKOV_VERSION` | `3.4.5` | pip in the Checkov virtual environment |
-| `AZD_VERSION` | `1.38.0` | Azure Developer CLI stable installer |
+| `HELM_VERSION` | `v4.3.3` | Helm stable release |
+| `YQ_VERSION` | `v4.55.1` | yq stable release |
+| `TFLINT_VERSION` | `v0.66.0` | TFLint stable release |
+| `CHECKOV_VERSION` | `3.4.15` | pip in the Checkov virtual environment |
+| `AZD_VERSION` | `1.40.2` | Azure Developer CLI stable installer |
 | `AZCOPY_VERSION` | `v10.34.2` | AzCopy v10 Linux archive |
 
 Ubuntu packages, the PGDG PostgreSQL client, Azure CLI extensions, and the
 Az, Graph and Exchange Gallery modules follow their configured sources.
 All Graph leaves still install as a set. Base or SDK changes need to stay
-compatible with Ubuntu 24.04 and .NET 10. Tool pins affect the selected
+compatible with Ubuntu 26.04 and .NET 10. Tool pins affect the selected
 package only. To reuse the exact build with all of its dependencies, keep
 the published image digest.
 
@@ -259,6 +259,14 @@ path and rule) and the gate has split - OS findings block publication, vendor
 language findings warn (see
 [scar 25](TROUBLESHOOTING.md#25-the-blocking-gate-stopped-every-weekly-publish-for-a-month)).
 The figures that follow are the November snapshot.
+
+**Current state 2026-12-14:** all three profiles build and publish from
+`ubuntu:26.04` (resolute). Weekly run 34 was the first full clean build and
+publish on the new base - PMC carrying PowerShell 7.7.1 and the Azure CLI feed
+carrying `2.94.1-1~resolute` closed the scar-3 question. The dotnet stage takes
+the codename's ICU soname (`libicu78` on resolute in place of noble's
+`libicu74`), and the SDK image default flipped to `10.0-resolute` in the same
+cleanup; run 34 itself still used `10.0-noble` via the repository variable.
 
 | Profile | Unpacked bytes | Approximate GB | HIGH | CRITICAL | Secret findings |
 |---|---:|---:|---:|---:|---:|

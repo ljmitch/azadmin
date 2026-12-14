@@ -17,11 +17,11 @@ the optional tool set. PowerShell's own bundled runtime remains in core.
 The supported image platform is Linux/amd64; hardcoded upstream downloads must
 be adapted and tested before claiming native arm64 support.
 
-## System-level (apt, Ubuntu noble archive)
+## System-level (apt, Ubuntu resolute archive)
 
 The first apt `RUN` does `apt-get upgrade` before `install`, so packages that
-already shipped in the final `ubuntu:24.04` base (`libc6`, `base-files`, ...) take
-noble-updates / noble-security at build time. `apt-get install` alone would
+already shipped in the final `ubuntu:26.04` base (`libc6`, `base-files`, ...) take
+resolute-updates / resolute-security at build time. `apt-get install` alone would
 leave them frozen. Re-run that layer with `BUILD_DATE` or `--no-cache`.
 
 (psql does NOT come from Ubuntu's archive - see PGDG row below.)
@@ -51,9 +51,9 @@ leave them frozen. Re-run that layer with `BUILD_DATE` or `--no-cache`.
 | `traceroute` | hop-level network diagnosis |
 | `openssh-client` | `ssh`, `scp`, `sftp` - both direct and via Bastion |
 
-## Network extras (Ubuntu noble apt)
+## Network extras (Ubuntu resolute apt)
 
-Extra network CLIs from the Ubuntu 24.04 archive (`apt-get`,
+Extra network CLIs from the Ubuntu 26.04 archive (`apt-get`,
 `--no-install-recommends`). Same first apt layer as the core set, listed
 here so they stay below the main toolset.
 
@@ -94,7 +94,7 @@ here so they stay below the main toolset.
 
 | Repo | Supplies | Notes |
 |---|---|---|
-| `packages.microsoft.com/config/ubuntu/$VERSION_ID/` (PMC) | PowerShell; Core Tools only in functions | noble is the selected compatible base; verify newer feeds before changing it |
+| `packages.microsoft.com/config/ubuntu/$VERSION_ID/` (PMC) | PowerShell; Core Tools only in functions | codename-resolved from the base; resolute proven carrying `powershell` in Dec 2026 - PMC still lags fresh codenames, verify before bumping |
 | `packages.microsoft.com/repos/azure-cli/` (codename-resolved) | Azure CLI + Bicep | separate MS feed - NEVER in the main PMC repo |
 | `apt.releases.hashicorp.com` (codename-resolved) | Terraform | derived URLs still need upstream support for a proposed base |
 | `cli.github.com/packages` | GitHub CLI (`gh`) | added because GitHub repo work is in-scope |
@@ -105,7 +105,7 @@ here so they stay below the main toolset.
 | Tool | How | Versioned | Why it's here |
 |---|---|---|---|
 | `pwsh` | PMC apt | `PWSH_VERSION` | The shell the image drops into |
-| `dotnet` SDK (dotnet/functions) | `/usr/share/dotnet` copied from `mcr.microsoft.com/dotnet/sdk:10.0-noble` | floats within .NET 10; `DOTNET_SDK_IMAGE` can pin a compatible image/digest | Restore, build, test and publish .NET projects |
+| `dotnet` SDK (dotnet/functions) | `/usr/share/dotnet` copied from `mcr.microsoft.com/dotnet/sdk:10.0-resolute` | floats within .NET 10; `DOTNET_SDK_IMAGE` can pin a compatible image/digest | Restore, build, test and publish .NET projects |
 | `func` (functions only) | PMC apt, `azure-functions-core-tools-4` | `FUNCTIONS_VERSION` | Scaffold/run Functions locally and publish through an authorised workflow |
 | `gh` | github-cli apt repo | `GH_VERSION` | GitHub repo/PR/Actions work inside the container |
 | `az` CLI | azure-cli apt repo | `AZURE_CLI_VERSION` | ARM/Bicep deployment and subscription management |
@@ -123,7 +123,7 @@ here so they stay below the main toolset.
 
 ## Optional SDK/Functions layers and image size
 
-All profiles inherit `ubuntu:24.04` through `BASE_IMAGE`. The optional dotnet
+All profiles inherit `ubuntu:26.04` through `BASE_IMAGE`. The optional dotnet
 stage supplies the maintained .NET 10 SDK, reference packs and shared runtimes. Only
 `/usr/share/dotnet` is copied, so the source SDK image's bundled PowerShell
 is not installed a second time; this toolbox keeps its existing PMC pwsh.

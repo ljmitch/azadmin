@@ -67,7 +67,7 @@ export PATH="$fixture/bin:$PATH"
 export TRIVY_CACHE_DIR="$fixture/cache"
 
 jq -n --arg image "$SCAN_TEST_IMAGE_ID" \
-  '{SchemaVersion:2,ArtifactType:"container_image",Metadata:{ImageID:$image,OS:{Family:"ubuntu",Name:"24.04"},ImageConfig:{Env:["AZADMIN_TEST_CONFIG_PRIVATE"]}},Results:[{Target:"Ubuntu",Class:"os-pkgs",Type:"ubuntu",Packages:[{Name:"libc6",Version:"1"}]}]}' \
+  '{SchemaVersion:2,ArtifactType:"container_image",Metadata:{ImageID:$image,OS:{Family:"ubuntu",Name:"26.04"},ImageConfig:{Env:["AZADMIN_TEST_CONFIG_PRIVATE"]}},Results:[{Target:"Ubuntu",Class:"os-pkgs",Type:"ubuntu",Packages:[{Name:"libc6",Version:"1"}]}]}' \
   > "$fixture/base-vulnerability.json"
 jq -n --arg image "$SCAN_TEST_IMAGE_ID" \
   '{SchemaVersion:2,ArtifactType:"container_image",Metadata:{ImageID:$image},Results:null}' \

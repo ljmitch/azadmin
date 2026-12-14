@@ -29,6 +29,7 @@ runs:
       shell: bash
       env:
         BETTERLEAKS_VERSION: ${{ inputs.betterleaks-version }}
+        GITHUB_TOKEN: ${{ github.token }}
       run: bash .github/scripts/scan-history.sh
     - name: Validate tool version overrides
       id: versions

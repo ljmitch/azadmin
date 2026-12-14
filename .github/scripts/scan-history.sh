@@ -19,7 +19,13 @@ fi
 private_dir="$(mktemp -d)"
 trap 'rm -f -- "$private_dir/archive" "$private_dir/betterleaks" "$private_dir/config.toml" "$private_dir/findings.json" "$private_dir/scan.log"; rmdir -- "$private_dir"' EXIT
 mkdir -p reports
-release="$(curl -fsSL --retry 3 "https://api.github.com/repos/betterleaks/betterleaks/releases/$selector")"
+# Authenticate when a token is available: unauthenticated API calls share a
+# 60/hr limit per runner egress IP and 403 once strangers exhaust it.
+api_headers=()
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  api_headers=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+fi
+release="$(curl -fsSL --retry 3 "${api_headers[@]}" "https://api.github.com/repos/betterleaks/betterleaks/releases/$selector")"
 tag="$(jq -er 'select(.draft == false and .prerelease == false) | .tag_name' <<< "$release")"
 if [[ ! "$tag" =~ ^v1\.[0-9]+\.[0-9]+$ ]]; then
   echo 'The Betterleaks CLI contract has changed. Review the new major version or select a stable v1 tag.' >&2

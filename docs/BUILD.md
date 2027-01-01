@@ -95,10 +95,10 @@ and the [v2 migration guide](https://github.com/betterleaks/betterleaks/blob/v2.
 Betterleaks findings and scanner errors block the build. CI keeps a count, release tag and
 archive hash. It disables live credential validation and scans with built-in
 rules while ignoring repository-supplied allow comments and ignore files.
-One documented exception remains: v2 reports the assembly `Version=2.39.0.0`
-string in [scar 1](TROUBLESHOOTING.md#1-the-original-51-typeloadexception-why-this-repo-exists)
-as a low-confidence `generic-api-key`. The wrapper filters that exact value
-on `docs/TROUBLESHOOTING.md` only. It does not raise `--confidence`.
+One documented exception remains: v2 reports the assembly version string in
+[scar 1](TROUBLESHOOTING.md#1-the-original-51-typeloadexception-why-this-repo-exists)
+as a low-confidence `generic-api-key`. The wrapper ignores only the SHA-256
+fingerprint of that exact value. It does not raise `--confidence`.
 Trivy also scans the current checkout for secrets before building.
 
 The workflow builds, verifies and scans a locally loaded artifact before pushing

@@ -26,7 +26,7 @@ if [[ "$(git rev-parse --is-shallow-repository)" != false ]]; then
 fi
 
 private_dir="$(mktemp -d)"
-trap 'rm -f -- "$private_dir/archive" "$private_dir/betterleaks" "$private_dir/config.toml" "$private_dir/findings.json" "$private_dir/scan.log"; rmdir -- "$private_dir"' EXIT
+trap 'rm -f -- "$private_dir/archive" "$private_dir/betterleaks" "$private_dir/config.toml" "$private_dir/ignore" "$private_dir/findings.json" "$private_dir/scan.log"; rmdir -- "$private_dir"' EXIT
 mkdir -p reports
 # Authenticate when a token is available: unauthenticated API calls share a
 # 60/hr limit per runner egress IP and 403 once strangers exhaust it.
@@ -54,22 +54,21 @@ printf 'Betterleaks %s\n' "$tag"
 # v2 does not auto-load repository config or ignore files. Keep built-in rules
 # and force detection-only mode: -v now means live credential validation.
 # The global v1 --timeout flag is gone, so bound the scan with timeout(1).
-# Filter only the documented Graph assembly version in scar 1; do not raise
-# --confidence, which would hide other low-confidence findings.
+# Ignore only the SHA-256 of the documented assembly version in scar 1.
+# Do not embed that value here: the history scan would flag the wrapper.
+# Do not raise --confidence, which would hide other low-confidence findings.
 min_version="${tag#v}"
 cat > "$private_dir/config.toml" <<EOF
 minVersion = "${min_version}"
-filter = '''
-finding.rule_id == "generic-api-key" && finding.secret == "Version=2.39.0.0" && attributes["path"] == "docs/TROUBLESHOOTING.md"
-'''
 
 [extend]
 useDefault = true
 EOF
+printf '%s\n' 'f3c7a7e9c9688919e7b2f78955dca25e684452ea9ffa739507ac3724d5e00c09' > "$private_dir/ignore"
 status=0
 timeout 300 "$private_dir/betterleaks" git . --revision=HEAD --redact --silent \
-  --config "$private_dir/config.toml" --no-allow-signatures \
-  --validate=false --analyze=false --exit-code 23 \
+  --config "$private_dir/config.toml" --ignore-file "$private_dir/ignore" \
+  --no-allow-signatures --validate=false --analyze=false --exit-code 23 \
   -o "$private_dir/findings.json" \
   > "$private_dir/scan.log" 2>&1 || status=$?
 

@@ -412,11 +412,12 @@ zero findings on the same history.
 low-confidence `generic-api-key` finding on `docs/TROUBLESHOOTING.md`.
 v1.10.1 reports zero findings on the same HEAD history.
 
-**Cause** - scar 1 quotes
-`Microsoft.Graph.Authentication.Core, Version=2.39.0.0`. v2's
-`generic-api-key` rule treats `Version=2.39.0.0` as a secret. Raising
-`--confidence` would hide that match and any other low-confidence finding.
+**Cause** - scar 1 quotes the Graph assembly version from the original
+`TypeLoadException`. v2's `generic-api-key` rule treats that version token
+as a secret. Raising `--confidence` would hide that match and any other
+low-confidence finding. A path filter that repeats the same token is itself
+a history finding.
 
 **Fix in toolbox** - the trial v2 wrapper keeps default confidence and
-filters only that rule, value and path. Recheck the finding after a later
-v2 release before treating the trial as mergeable.
+ignores only the SHA-256 fingerprint of that exact value. Recheck the
+finding after a later v2 release before treating the trial as mergeable.

@@ -14,8 +14,8 @@ inputs:
     description: Optional Dockerfile tool-version overrides, one NAME=VALUE per line
     default: ""
   betterleaks-version:
-    description: Betterleaks stable release selector
-    default: latest
+    description: Betterleaks stable v1 release selector
+    default: v1.10.1
   image-findings-policy:
     description: Warn on image findings in validation or block them before publication
     default: block

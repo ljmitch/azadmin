@@ -57,7 +57,7 @@ jobs:
           dotnet-sdk-image: ${{ vars.DOTNET_SDK_IMAGE || 'mcr.microsoft.com/dotnet/sdk:10.0-resolute' }}
           build-date: ${{ steps.bust.outputs.build_date }}
           tool-versions: ${{ vars.TOOLBOX_TOOL_VERSIONS }}
-          betterleaks-version: ${{ vars.BETTERLEAKS_VERSION || 'latest' }}
+          betterleaks-version: ${{ vars.BETTERLEAKS_VERSION || 'v1.10.1' }}
           image-findings-policy: warn
       - name: Retain validation evidence
         if: always()

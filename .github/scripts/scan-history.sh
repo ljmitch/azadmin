@@ -2,11 +2,19 @@
 set -euo pipefail
 umask 077
 
-version="${BETTERLEAKS_VERSION:-latest}"
+# GitHub latest is Betterleaks v2, whose CLI and JSON report this v1 wrapper
+# does not support. Keep `latest` as an alias for the last reviewed v1 pin so a
+# leftover BETTERLEAKS_VERSION=latest cannot silently pick up a new major.
+pinned_v1=v1.10.1
+version="${BETTERLEAKS_VERSION:-$pinned_v1}"
 case "$version" in
-  latest) selector=latest ;;
+  latest)
+    printf 'Betterleaks latest is pinned to %s; GitHub latest is a v2 release this wrapper does not support.\n' "$pinned_v1"
+    version="$pinned_v1"
+    selector="tags/$version"
+    ;;
   *)
-    [[ "$version" =~ ^v1\.[0-9]+\.[0-9]+$ ]] || { echo 'Use latest or a stable Betterleaks v1 tag.' >&2; exit 2; }
+    [[ "$version" =~ ^v1\.[0-9]+\.[0-9]+$ ]] || { echo 'Use a stable Betterleaks v1 tag such as v1.10.1.' >&2; exit 2; }
     selector="tags/$version"
     ;;
 esac
@@ -28,7 +36,7 @@ fi
 release="$(curl -fsSL --retry 3 "${api_headers[@]}" "https://api.github.com/repos/betterleaks/betterleaks/releases/$selector")"
 tag="$(jq -er 'select(.draft == false and .prerelease == false) | .tag_name' <<< "$release")"
 if [[ ! "$tag" =~ ^v1\.[0-9]+\.[0-9]+$ ]]; then
-  echo 'The Betterleaks CLI contract has changed. Review the new major version or select a stable v1 tag.' >&2
+  echo 'The Betterleaks CLI contract has changed. Review the new major version or select a stable v1 tag such as v1.10.1.' >&2
   exit 2
 fi
 if [[ "$version" != latest && "$tag" != "$version" ]]; then

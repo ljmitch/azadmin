@@ -378,3 +378,30 @@ functions profile currently carries vendor CRITICALs in its bundled worker
 runtime. It publishes with warnings now; only run local Functions code with
 that profile, and expect the counts to move as vendors release fixes. Scanner
 errors, invalid reports and source secret findings still fail every run.
+
+## 26. Betterleaks `latest` moved to v2 and the history scan refused to start
+
+**Symptom** - weekly publication on 21 and 28 December 2026 failed in about
+20 seconds. `scan-history.sh` printed
+`The Betterleaks CLI contract has changed. Review the new major version or select a stable v1 tag.`
+and exited 2. Later build and scan steps were skipped.
+
+**Cause** - the wrapper asked GitHub for `releases/latest`. That had been
+v1.10.1. Betterleaks v2.0.3 became latest on 16 December 2026. The v1 guard
+did its job: v2 renamed flags (`--log-opts`, `--report-path`,
+`--ignore-gitleaks-allow`), replaced the JSON findings array with a
+`{findings, scan}` envelope, dropped the scan `--timeout`, and made `-v`
+mean live credential validation.
+
+**Fix in toolbox** - pin the history scan to `v1.10.1` and keep accepting
+only stable v1 tags. `latest` now aliases that pin so a leftover
+`BETTERLEAKS_VERSION=latest` cannot pull v2. Do not disable the scan to get
+CI green.
+
+**v2 migration, when it is reviewed** - rewrite the wrapper for the v2 CLI,
+keep `--revision=HEAD` so the scan stays on commits reachable from HEAD,
+force `--validate=false --analyze=false`, parse `.findings` and require
+`.scan.state == "complete"`, and review new findings. A local v2.0.3 scan of
+this history reported one low-confidence `generic-api-key` match on the
+documented assembly `Version=2.39.0.0` string in scar 1. v1.10.1 reports
+zero findings on the same history.

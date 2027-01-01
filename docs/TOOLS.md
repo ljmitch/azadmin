@@ -181,8 +181,8 @@ The build guide gives the exact forms accepted by each installer and shows how
 to pass the same overrides to Make, Podman or CI.
 [Choose tool versions](BUILD.md#choose-tool-versions)
 
-Betterleaks and Trivy run on the CI worker. Betterleaks defaults to the latest
-stable release and accepts an exact v1 tag. Trivy uses the checked-in version
+Betterleaks and Trivy run on the CI worker. Betterleaks defaults to the pinned
+`v1.10.1` release and accepts an exact v1 tag. Trivy uses the checked-in version
 and checksum with a current vulnerability database.
 [Scan before publishing](BUILD.md#4-scan-before-publishing)
 

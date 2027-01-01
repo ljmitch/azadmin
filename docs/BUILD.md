@@ -80,12 +80,16 @@ application tests local unless an actual cloud operation is deliberately intende
 
 Betterleaks scans Git patches for commits reachable from the checkout's HEAD.
 This covers credentials deleted in later commits. The job fetches full history
-and downloads the latest stable Betterleaks release from GitHub, verifying the
+and downloads the pinned Betterleaks `v1.10.1` release from GitHub, verifying the
 archive's SHA-256 against release metadata. Set the GitHub repository variable
-`BETTERLEAKS_VERSION` to a stable v1 tag such as `v1.10.1` for a specific release.
-The wrapper currently supports the v1 CLI and stops if GitHub's latest release
-moves to a new major. Upgrade the wrapper after checking that major's CLI and
-report format. See the [Betterleaks releases](https://github.com/betterleaks/betterleaks/releases).
+`BETTERLEAKS_VERSION` to another stable v1 tag for a specific release. The
+wrapper still accepts `latest`, but treats it as that v1 pin: GitHub's latest
+release is v2, whose CLI, Git selection and JSON report format this wrapper
+does not support. A v2 migration needs a new scan command (`betterleaks git`
+with `--revision=HEAD`), `--redact`, `--no-allow-signatures`, `-o` JSON output,
+an explicit detection-only mode, a parser for the `{findings, scan}` envelope,
+and a review of new findings against this repository's history. See the
+[Betterleaks releases](https://github.com/betterleaks/betterleaks/releases).
 
 Betterleaks findings and scanner errors block the build. CI keeps a count, release tag and
 archive hash. It disables live credential validation and scans with built-in

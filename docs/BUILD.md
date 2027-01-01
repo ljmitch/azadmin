@@ -80,20 +80,25 @@ application tests local unless an actual cloud operation is deliberately intende
 
 Betterleaks scans Git patches for commits reachable from the checkout's HEAD.
 This covers credentials deleted in later commits. The job fetches full history
-and downloads the pinned Betterleaks `v1.10.1` release from GitHub, verifying the
+and downloads the pinned Betterleaks `v2.0.3` release from GitHub, verifying the
 archive's SHA-256 against release metadata. Set the GitHub repository variable
-`BETTERLEAKS_VERSION` to another stable v1 tag for a specific release. The
-wrapper still accepts `latest`, but treats it as that v1 pin: GitHub's latest
-release is v2, whose CLI, Git selection and JSON report format this wrapper
-does not support. A v2 migration needs a new scan command (`betterleaks git`
-with `--revision=HEAD`), `--redact`, `--no-allow-signatures`, `-o` JSON output,
-an explicit detection-only mode, a parser for the `{findings, scan}` envelope,
-and a review of new findings against this repository's history. See the
-[Betterleaks releases](https://github.com/betterleaks/betterleaks/releases).
+`BETTERLEAKS_VERSION` to another stable v2 tag for a specific release. The
+wrapper still accepts `latest`, but treats it as that v2 pin rather than
+floating GitHub's latest release: a later v2 patch or a new major can change
+the CLI, Git selection or JSON report without a review. The scan uses
+`betterleaks git --revision=HEAD`, `--redact`, `--no-allow-signatures`,
+`-o` JSON output, `--validate=false --analyze=false`, an external 300-second
+timeout, and a parser for the `{findings, scan}` envelope. See the
+[Betterleaks releases](https://github.com/betterleaks/betterleaks/releases)
+and the [v2 migration guide](https://github.com/betterleaks/betterleaks/blob/v2.0.3/docs/v2_migration.md).
 
 Betterleaks findings and scanner errors block the build. CI keeps a count, release tag and
 archive hash. It disables live credential validation and scans with built-in
 rules while ignoring repository-supplied allow comments and ignore files.
+One documented exception remains: v2 reports the assembly version string in
+[scar 1](TROUBLESHOOTING.md#1-the-original-51-typeloadexception-why-this-repo-exists)
+as a low-confidence `generic-api-key`. The wrapper ignores only the SHA-256
+fingerprint of that exact value. It does not raise `--confidence`.
 Trivy also scans the current checkout for secrets before building.
 
 The workflow builds, verifies and scans a locally loaded artifact before pushing

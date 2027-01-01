@@ -2,19 +2,20 @@
 set -euo pipefail
 umask 077
 
-# GitHub latest is Betterleaks v2, whose CLI and JSON report this v1 wrapper
-# does not support. Keep `latest` as an alias for the last reviewed v1 pin so a
-# leftover BETTERLEAKS_VERSION=latest cannot silently pick up a new major.
-pinned_v1=v1.10.1
-version="${BETTERLEAKS_VERSION:-$pinned_v1}"
+# GitHub latest is currently Betterleaks v2.0.3, but `latest` aliases this
+# reviewed pin so a later unreviewed v2 patch or a new major cannot land in
+# CI without a wrapper review. Checksum verification still uses the release
+# metadata for the resolved tag.
+pinned_v2=v2.0.3
+version="${BETTERLEAKS_VERSION:-$pinned_v2}"
 case "$version" in
   latest)
-    printf 'Betterleaks latest is pinned to %s; GitHub latest is a v2 release this wrapper does not support.\n' "$pinned_v1"
-    version="$pinned_v1"
+    printf 'Betterleaks latest is pinned to %s; floating GitHub latest is not used.\n' "$pinned_v2"
+    version="$pinned_v2"
     selector="tags/$version"
     ;;
   *)
-    [[ "$version" =~ ^v1\.[0-9]+\.[0-9]+$ ]] || { echo 'Use a stable Betterleaks v1 tag such as v1.10.1.' >&2; exit 2; }
+    [[ "$version" =~ ^v2\.[0-9]+\.[0-9]+$ ]] || { echo 'Use a stable Betterleaks v2 tag such as v2.0.3.' >&2; exit 2; }
     selector="tags/$version"
     ;;
 esac
@@ -25,7 +26,7 @@ if [[ "$(git rev-parse --is-shallow-repository)" != false ]]; then
 fi
 
 private_dir="$(mktemp -d)"
-trap 'rm -f -- "$private_dir/archive" "$private_dir/betterleaks" "$private_dir/config.toml" "$private_dir/findings.json" "$private_dir/scan.log"; rmdir -- "$private_dir"' EXIT
+trap 'rm -f -- "$private_dir/archive" "$private_dir/betterleaks" "$private_dir/config.toml" "$private_dir/ignore" "$private_dir/findings.json" "$private_dir/scan.log"; rmdir -- "$private_dir"' EXIT
 mkdir -p reports
 # Authenticate when a token is available: unauthenticated API calls share a
 # 60/hr limit per runner egress IP and 403 once strangers exhaust it.
@@ -35,11 +36,11 @@ if [[ -n "${GITHUB_TOKEN:-}" ]]; then
 fi
 release="$(curl -fsSL --retry 3 "${api_headers[@]}" "https://api.github.com/repos/betterleaks/betterleaks/releases/$selector")"
 tag="$(jq -er 'select(.draft == false and .prerelease == false) | .tag_name' <<< "$release")"
-if [[ ! "$tag" =~ ^v1\.[0-9]+\.[0-9]+$ ]]; then
-  echo 'The Betterleaks CLI contract has changed. Review the new major version or select a stable v1 tag such as v1.10.1.' >&2
+if [[ ! "$tag" =~ ^v2\.[0-9]+\.[0-9]+$ ]]; then
+  echo 'The Betterleaks CLI contract has changed. Review the new major version or select a stable v2 tag such as v2.0.3.' >&2
   exit 2
 fi
-if [[ "$version" != latest && "$tag" != "$version" ]]; then
+if [[ "$tag" != "$version" ]]; then
   echo 'Betterleaks version resolution did not return the requested tag.' >&2
   exit 2
 fi
@@ -50,20 +51,45 @@ printf '%s  %s\n' "${digest#sha256:}" "$private_dir/archive" | sha256sum -c --st
 tar -xzf "$private_dir/archive" --no-same-owner -C "$private_dir" betterleaks
 printf 'Betterleaks %s\n' "$tag"
 
-# Explicitly load built-in rules even on older releases that auto-load repository config.
-# Keep findings private and leave live credential validation disabled.
-printf '[extend]\nuseDefault = true\n' > "$private_dir/config.toml"
+# v2 does not auto-load repository config or ignore files. Keep built-in rules
+# and force detection-only mode: -v now means live credential validation.
+# The global v1 --timeout flag is gone, so bound the scan with timeout(1).
+# Ignore only the SHA-256 of the documented assembly version in scar 1.
+# Do not embed that value here: the history scan would flag the wrapper.
+# Do not raise --confidence, which would hide other low-confidence findings.
+min_version="${tag#v}"
+cat > "$private_dir/config.toml" <<EOF
+minVersion = "${min_version}"
+
+[extend]
+useDefault = true
+EOF
+printf '%s\n' 'f3c7a7e9c9688919e7b2f78955dca25e684452ea9ffa739507ac3724d5e00c09' > "$private_dir/ignore"
 status=0
-"$private_dir/betterleaks" git --log-opts=HEAD --redact=100 --no-banner \
-  --config "$private_dir/config.toml" --ignore-gitleaks-allow --gitleaks-ignore-path "$private_dir" \
-  --timeout 300 --exit-code 23 --report-format json --report-path "$private_dir/findings.json" . \
+timeout 300 "$private_dir/betterleaks" git . --revision=HEAD --redact --silent \
+  --config "$private_dir/config.toml" --ignore-file "$private_dir/ignore" \
+  --no-allow-signatures --validate=false --analyze=false --exit-code 23 \
+  -o "$private_dir/findings.json" \
   > "$private_dir/scan.log" 2>&1 || status=$?
 
+if [[ "$status" == 124 ]]; then
+  echo 'Betterleaks scan timed out.' >&2
+  exit 1
+fi
 if [[ "$status" != 0 && "$status" != 23 ]]; then
   printf 'Betterleaks scan failed (exit %s).\n' "$status" >&2
   exit 1
 fi
-count="$(jq -er 'if type == "array" then length else error("Expected a Betterleaks findings array") end' "$private_dir/findings.json")"
+count="$(jq -er --arg version "${tag#v}" '
+  if .schema_version == "1"
+     and (.findings | type == "array")
+     and .scan.state == "complete"
+     and .scan.betterleaks_version == $version
+     and .scan.num_findings == (.findings | length)
+  then (.findings | length)
+  else error("Expected a complete Betterleaks v2 JSON report")
+  end
+' "$private_dir/findings.json")"
 jq -n --arg version "$tag" --arg archive_sha256 "${digest#sha256:}" --argjson count "$count" \
   '{version:$version,archive_sha256:$archive_sha256,scope:"commits reachable from HEAD",findings:$count}' \
   > reports/betterleaks-summary.json

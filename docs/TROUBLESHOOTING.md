@@ -394,14 +394,30 @@ did its job: v2 renamed flags (`--log-opts`, `--report-path`,
 mean live credential validation.
 
 **Fix in toolbox** - pin the history scan to `v1.10.1` and keep accepting
-only stable v1 tags. `latest` now aliases that pin so a leftover
-`BETTERLEAKS_VERSION=latest` cannot pull v2. Do not disable the scan to get
-CI green.
+only stable v1 tags. `latest` aliased that pin so a leftover
+`BETTERLEAKS_VERSION=latest` could not pull v2. Do not disable the scan to get
+CI green. The later trial v2 wrapper is scar 27.
 
-**v2 migration, when it is reviewed** - rewrite the wrapper for the v2 CLI,
+**v2 migration notes from that pin** - rewrite the wrapper for the v2 CLI,
 keep `--revision=HEAD` so the scan stays on commits reachable from HEAD,
 force `--validate=false --analyze=false`, parse `.findings` and require
 `.scan.state == "complete"`, and review new findings. A local v2.0.3 scan of
 this history reported one low-confidence `generic-api-key` match on the
 documented assembly `Version=2.39.0.0` string in scar 1. v1.10.1 reports
 zero findings on the same history.
+
+## 27. Betterleaks v2 reports the documented Graph assembly version as a key
+
+**Symptom** - a v2.0.3 history scan of this repository reports one
+low-confidence `generic-api-key` finding on `docs/TROUBLESHOOTING.md`.
+v1.10.1 reports zero findings on the same HEAD history.
+
+**Cause** - scar 1 quotes the Graph assembly version from the original
+`TypeLoadException`. v2's `generic-api-key` rule treats that version token
+as a secret. Raising `--confidence` would hide that match and any other
+low-confidence finding. A path filter that repeats the same token is itself
+a history finding.
+
+**Fix in toolbox** - the trial v2 wrapper keeps default confidence and
+ignores only the SHA-256 fingerprint of that exact value. Recheck the
+finding after a later v2 release before treating the trial as mergeable.
